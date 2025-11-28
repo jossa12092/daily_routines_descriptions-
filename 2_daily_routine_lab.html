@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Daily Routine · Writing Lab</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: radial-gradient(circle at top left, #4facfe 0, #00f2fe 40%, #020024 100%);
+      color: #0f172a;
+      padding: 16px;
+    }
+
+    .app {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    .canvas-wrapper {
+      flex: 1 1 380px;
+      min-width: 320px;
+    }
+
+    #routineCanvas {
+      width: 100%;
+      height: 100%;
+      max-height: 420px;
+      border-radius: 24px;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.45);
+      background: transparent;
+      display: block;
+    }
+
+    .panel {
+      flex: 1 1 420px;
+      min-width: 320px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border-radius: 24px;
+      padding: 20px 22px 18px;
+      box-shadow: 0 18px 45px rgba(15, 23, 42, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      margin: 0 0 4px;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #475569;
+    }
+
+    .step-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .step-indicator .label {
+      font-size: 0.78rem;
+      color: #64748b;
+      margin-right: 4px;
+    }
+
+    .step-indicator .bubble {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .step-indicator .bubble.active {
+      background: #0f766e;
+      color: #f9fafb;
+    }
+
+    .step-content {
+      margin-top: 4px;
+      padding: 10px 6px 4px;
+      max-height: 430px;
+      overflow: auto;
+    }
+
+    h2.step-title {
+      font-size: 1.05rem;
+      margin: 0 0 4px;
+    }
+
+    p.step-intro {
+      margin: 0 0 10px;
+      font-size: 0.87rem;
+      color: #475569;
+    }
+
+    .field {
+      margin-bottom: 9px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #0f172a;
+    }
+
+    .field input[type="text"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      border-radius: 999px;
+      border: 1px solid #cbd5e1;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+      background: #f8fafc;
+    }
+
+    .field textarea {
+      border-radius: 12px;
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      border-color: #0f766e;
+      box-shadow: 0 0 0 1px rgba(15, 118, 110, 0.2);
+      background: #ffffff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 10px;
+    }
+
+    .sample-card,
+    .checklist {
+      border-radius: 14px;
+      padding: 9px 10px;
+      font-size: 0.8rem;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(45, 212, 191, 0.14));
+      border: 1px solid rgba(148, 163, 184, 0.55);
+      color: #0f172a;
+    }
+
+    .sample-card p {
+      margin: 4px 0 0;
+    }
+
+    .small {
+      font-size: 0.78rem;
+      color: #64748b;
+    }
+
+    .table-plan {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      margin-top: 4px;
+    }
+
+    .table-plan th,
+    .table-plan td {
+      padding: 4px 6px;
+      border-bottom: 1px dashed #e2e8f0;
+      vertical-align: top;
+    }
+
+    .table-plan th {
+      text-align: left;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+
+    .nav-buttons {
+      margin-top: 4px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease, opacity 0.15s;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #0f766e, #22c55e);
+      color: #ffffff;
+      box-shadow: 0 10px 25px rgba(22, 163, 74, 0.35);
+    }
+
+    button.secondary {
+      background: #ffffff;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    button:not(:disabled):active {
+      transform: translateY(1px) scale(0.99);
+      box-shadow: none;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin-bottom: 4px;
+    }
+
+    .checklist ul {
+      padding-left: 18px;
+      margin: 4px 0 0;
+    }
+
+    .checklist li {
+      margin-bottom: 2px;
+    }
+
+    @media (max-width: 900px) {
+      .panel {
+        order: 2;
+      }
+
+      .canvas-wrapper {
+        order: 1;
+      }
+
+      .step-content {
+        max-height: 340px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="canvas-wrapper">
+      <canvas id="routineCanvas"></canvas>
+    </div>
+
+    <div class="panel">
+      <header>
+        <h1>Daily Routine · Writing Lab</h1>
+        <p>Plataforma paso a paso para guiar a tus participantes en la escritura de su rutina diaria en inglés.</p>
+      </header>
+
+      <div class="step-indicator">
+        <span class="label">Pasos:</span>
+        <span class="bubble active" data-step="1">1</span>
+        <span class="bubble" data-step="2">2</span>
+        <span class="bubble" data-step="3">3</span>
+        <span class="bubble" data-step="4">4</span>
+        <span class="bubble" data-step="5">5</span>
+        <span class="bubble" data-step="6">6</span>
+      </div>
+
+      <div id="stepContent" class="step-content"></div>
+
+      <div class="nav-buttons">
+        <button id="prevStep" class="secondary" type="button">⟵ Paso anterior</button>
+        <button id="nextStep" class="primary" type="button">Siguiente paso ⟶</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const TOTAL_STEPS = 6;
+
+      const connectors = [
+        "First",
+        "Next",
+        "Then",
+        "After that",
+        "Before dinner",
+        "In the evening",
+        "Finally"
+      ];
+
+      const adverbs = [
+        "always",
+        "usually",
+        "often",
+        "sometimes",
+        "rarely",
+        "never"
+      ];
+
+      const state = {
+        step: 1,
+        name: "",
+        role: "a CESMAG student",
+        planRows: [],
+        sentences: [],
+        paragraph: "",
+        independentDraft: "",
+        advancedDraft: "",
+        speakingScript: ""
+      };
+
+      const canvas = document.getElementById("routineCanvas");
+      const ctx = canvas.getContext("2d");
+
+      let mediaRecorder = null;
+      let isRecording = false;
+      let recordedChunks = [];
+
+      function initState() {
+        state.step = 1;
+        state.name = "";
+        state.role = "a CESMAG student";
+        state.planRows = [
+          { connector: "First", adverb: "usually", action: "wake up and get ready." },
+          { connector: "Next", adverb: "often", action: "have breakfast with my family." },
+          { connector: "Then", adverb: "sometimes", action: "take the bus to campus." },
+          { connector: "After that", adverb: "often", action: "go to my classes and take notes." },
+          { connector: "In the evening", adverb: "usually", action: "do my homework and watch TV." },
+          { connector: "Finally", adverb: "always", action: "read a little and go to sleep." }
+        ];
+        state.sentences = [];
+        state.paragraph = "";
+        state.independentDraft = "";
+        state.advancedDraft = "";
+        state.speakingScript = "";
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function roundedRectPath(x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + w - radius, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+        ctx.lineTo(x + w, y + h - radius);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+        ctx.lineTo(x + radius, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+      }
+
+      function fillRoundRect(x, y, w, h, r, fill, stroke) {
+        roundedRectPath(x, y, w, h, r);
+        if (fill) ctx.fill();
+        if (stroke) ctx.stroke();
+      }
+
+      function drawCanvas() {
+        const width = canvas.clientWidth || 400;
+        const height = canvas.clientHeight || 380;
+
+        ctx.clearRect(0, 0, width, height);
+
+        const gradient = ctx.createLinearGradient(0, 0, width, height);
+        gradient.addColorStop(0, "#0f172a");
+        gradient.addColorStop(0.5, "#4f46e5");
+        gradient.addColorStop(1, "#22c55e");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.fillStyle = "rgba(15,23,42,0.28)";
+        fillRoundRect(26, 26, width - 52, height - 52, 24, true, false);
+
+        ctx.fillStyle = "rgba(15,23,42,0.6)";
+        fillRoundRect(30, 30, width - 60, height - 60, 24, true, false);
+
+        ctx.fillStyle = "rgba(248,250,252,0.12)";
+        ctx.strokeStyle = "rgba(226,232,240,0.65)";
+        ctx.lineWidth = 1.5;
+        fillRoundRect(36, 36, width - 72, height - 72, 22, true, true);
+
+        ctx.fillStyle = "rgba(248,250,252,0.96)";
+        ctx.font = "20px Poppins, system-ui, sans-serif";
+        ctx.fillText("Daily Routine Writing Lab", 52, 76);
+
+        ctx.font = "13px Poppins, system-ui, sans-serif";
+        ctx.fillStyle = "rgba(226,232,240,0.9)";
+        const subtitle = "Step " + state.step + " of " + TOTAL_STEPS;
+        ctx.fillText(subtitle, 52, 98);
+
+        const stepTexts = {
+          1: "Plan the person",
+          2: "Plan the routine",
+          3: "Write the paragraph",
+          4: "Independent writing",
+          5: "Upgrade your writing",
+          6: "Speaking practice"
+        };
+        ctx.font = "14px Poppins, system-ui, sans-serif";
+        ctx.fillText(stepTexts[state.step] || "", 52, 120);
+
+        const barX = 60;
+        const barY = height - 80;
+        const barW = width - 120;
+        const barH = 8;
+
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(148,163,184,0.6)";
+        ctx.lineWidth = barH;
+        ctx.beginPath();
+        ctx.moveTo(barX, barY);
+        ctx.lineTo(barX + barW, barY);
+        ctx.stroke();
+
+        const progress = (state.step - 1) / (TOTAL_STEPS - 1 || 1);
+        ctx.strokeStyle = "rgba(34,197,94,0.95)";
+        ctx.beginPath();
+        ctx.moveTo(barX, barY);
+        ctx.lineTo(barX + barW * progress, barY);
+        ctx.stroke();
+
+        for (let i = 0; i < TOTAL_STEPS; i++) {
+          const t = (TOTAL_STEPS === 1) ? 0 : i / (TOTAL_STEPS - 1);
+          const cx = barX + barW * t;
+          const cy = barY;
+          ctx.beginPath();
+          ctx.fillStyle = (i + 1) <= state.step
+            ? "#bbf7d0"
+            : "rgba(15,23,42,0.3)";
+          ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (i + 1 === state.step) {
+            ctx.beginPath();
+            ctx.fillStyle = "#22c55e";
+            ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.fillStyle = "rgba(248,250,252,0.92)";
+        ctx.font = "12px Poppins, system-ui, sans-serif";
+        const bubbleText = state.step <= 5
+          ? "Use: First, Next, Then, After that, In the evening, Finally + always / usually / often / sometimes"
+          : "Speaking: talk 30–60 seconds about your daily routine using connectors and adverbs of frequency";
+        ctx.fillText(bubbleText, 52, height - 48);
+      }
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = rect.width * dpr;
+        const cssHeight = 380;
+        canvas.height = cssHeight * dpr;
+        canvas.style.height = cssHeight + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawCanvas();
+      }
+
+      function saveStepData(step) {
+        if (step === 1) {
+          const nameInput = document.getElementById("nameInput");
+          const roleInput = document.getElementById("roleInput");
+          if (nameInput) state.name = nameInput.value.trim();
+          if (roleInput) state.role = roleInput.value.trim() || "a CESMAG student";
+        } else if (step === 2) {
+          const rows = [];
+          state.planRows.forEach((row, idx) => {
+            const connectorSelect = document.getElementById("connector-" + idx);
+            const adverbSelect = document.getElementById("adverb-" + idx);
+            const actionInput = document.getElementById("action-" + idx);
+            if (!connectorSelect || !adverbSelect || !actionInput) return;
+            rows.push({
+              connector: connectorSelect.value,
+              adverb: adverbSelect.value,
+              action: actionInput.value.trim()
+            });
+          });
+          if (rows.length) {
+            state.planRows = rows;
+          }
+        } else if (step === 3) {
+          const output = document.getElementById("paragraphOutput");
+          if (output) state.paragraph = output.value;
+        } else if (step === 4) {
+          const draft = document.getElementById("independentDraft");
+          if (draft) state.independentDraft = draft.value;
+        } else if (step === 5) {
+          const draft = document.getElementById("advancedDraft");
+          if (draft) state.advancedDraft = draft.value;
+        } else if (step === 6) {
+          const scriptArea = document.getElementById("speakingScript");
+          if (scriptArea) state.speakingScript = scriptArea.value;
+        }
+      }
+
+      function buildParagraph() {
+        const name = state.name || "Paul";
+        const role = state.role || "a CESMAG student";
+        const sentences = [];
+
+        sentences.push(`Hi, I'm ${name}, ${role}.`);
+
+        state.planRows.forEach(row => {
+          const action = (row.action || "").trim();
+          if (!action) return;
+
+          const cleanedAction = action.replace(/\.\s*$/, "");
+          const connector = row.connector || "";
+          const adv = (row.adverb || "").trim();
+
+          let core;
+          if (adv) {
+            core = `I ${adv} ${cleanedAction}`;
+          } else {
+            core = `I ${cleanedAction}`;
+          }
+
+          if (connector) {
+            sentences.push(`${connector}, ${core}.`);
+          } else {
+            sentences.push(core + ".");
+          }
+        });
+
+        state.sentences = sentences;
+        if (!state.paragraph || !state.paragraph.trim()) {
+          state.paragraph = sentences.join(" ");
+        }
+      }
+
+      function evaluateWriting(text, mode) {
+        const cfg = mode === "advanced"
+          ? { minSentences: 5, minWords: 70, minConnectors: 3, minAdverbs: 2 }
+          : { minSentences: 4, minWords: 40, minConnectors: 2, minAdverbs: 1 };
+
+        const result = {
+          sentencesCount: 0,
+          wordsCount: 0,
+          connectorsFound: 0,
+          adverbsFound: 0,
+          capitalOk: true,
+          comments: [],
+          overall: 0
+        };
+
+        const clean = (text || "").trim();
+        if (!clean) {
+          result.comments.push("Escribe tu párrafo primero.");
+          return result;
+        }
+
+        const sentences = clean.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+        result.sentencesCount = sentences.length;
+
+        const words = clean.split(/\s+/).filter(Boolean);
+        result.wordsCount = words.length;
+
+        const connectorSet = new Set();
+        connectors.forEach(c => {
+          const re = new RegExp("\\b" + c.replace(/\s+/g, "\\s+") + "\\b", "i");
+          if (re.test(clean)) connectorSet.add(c);
+        });
+        result.connectorsFound = connectorSet.size;
+
+        const adverbSet = new Set();
+        adverbs.forEach(a => {
+          const re = new RegExp("\\b" + a + "\\b", "i");
+          if (re.test(clean)) adverbSet.add(a);
+        });
+        result.adverbsFound = adverbSet.size;
+
+        let badCapital = 0;
+        sentences.forEach(s => {
+          if (!s) return;
+          const firstChar = s.trim()[0];
+          if (firstChar && firstChar === firstChar.toLowerCase()) {
+            badCapital++;
+          }
+        });
+        result.capitalOk = badCapital === 0;
+
+        let score = 0;
+        if (result.sentencesCount >= cfg.minSentences) {
+          score++;
+        } else {
+          result.comments.push("Intenta escribir al menos " + cfg.minSentences + " oraciones.");
+        }
+
+        if (result.wordsCount >= cfg.minWords) {
+          score++;
+        } else {
+          result.comments.push("Tu texto es muy corto. Intenta llegar a unas " + cfg.minWords + " palabras o más.");
+        }
+
+        if (result.connectorsFound >= cfg.minConnectors) {
+          score++;
+        } else {
+          result.comments.push("Usa al menos " + cfg.minConnectors + " conectores (First, Next, Then, After that, In the evening, Finally...).");
+        }
+
+        if (result.adverbsFound >= cfg.minAdverbs) {
+          score++;
+        } else {
+          result.comments.push("Incluye adverbios de frecuencia como always, usually, often, sometimes, rarely, never.");
+        }
+
+        if (result.capitalOk) {
+          score++;
+        } else {
+          result.comments.push("Revisa mayúsculas: cada oración debe empezar con letra mayúscula.");
+        }
+
+        result.overall = score;
+        return result;
+      }
+
+      function showEvaluation(containerId, title, evalResult) {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        const score = evalResult.overall || 0;
+        let level;
+        if (score >= 4) {
+          level = "¡Muy bien! 👍";
+        } else if (score >= 2) {
+          level = "Vas por buen camino 😉";
+        } else {
+          level = "Necesitas mejorar algunos puntos 💡";
+        }
+
+        const comments = evalResult.comments && evalResult.comments.length
+          ? "<ul>" + evalResult.comments.map(c => "<li>" + escapeHtml(c) + "</li>").join("") + "</ul>"
+          : "<p>Solo pequeños detalles. ¡Buen trabajo!</p>";
+
+        box.innerHTML = `
+          <strong>${escapeHtml(title)}</strong>
+          <p class="small">Puntaje: ${score}/5 · ${level}</p>
+          <p class="small">
+            Oraciones: ${evalResult.sentencesCount || 0} · Palabras: ${evalResult.wordsCount || 0} ·
+            Conectores: ${evalResult.connectorsFound || 0} · Adverbios: ${evalResult.adverbsFound || 0}
+          </p>
+          ${comments}
+        `;
+      }
+
+      function handleEvaluateDraft(textareaId, containerId, mode, title) {
+        const el = document.getElementById(textareaId);
+        if (!el) return;
+        const text = el.value || "";
+        const result = evaluateWriting(text, mode);
+        showEvaluation(containerId, title, result);
+      }
+
+      function getStep1Html() {
+        const name = state.name || "";
+        const role = state.role || "a CESMAG student";
+
+        return `
+          <h2 class="step-title">Paso 1 · ¿Quién habla?</h2>
+          <p class="step-intro">
+            En esta plataforma el objetivo es crear <strong>un párrafo sobre tu rutina diaria</strong>.
+            Primero define quién eres y usa este modelo para iniciar:
+            <em>"Hi, I'm ___, a ___."</em>
+          </p>
+          <div class="badge">TIP · Usa siempre "I" para hablar de ti</div>
+          <div class="grid-2">
+            <div class="field">
+              <label>Nombre en inglés</label>
+              <input type="text" id="nameInput"
+                     placeholder="Paul / Ana / Carlos"
+                     value="${escapeHtml(name)}">
+            </div>
+            <div class="field">
+              <label>Rol / ocupación (en inglés)</label>
+              <input type="text" id="roleInput"
+                     placeholder="a CESMAG student / a high school student"
+                     value="${escapeHtml(role)}">
+            </div>
+          </div>
+          <div class="sample-card">
+            <strong>Modelo de rutina (ejemplo):</strong>
+            <p>
+              Hi, I'm Paul, a CESMAG student. First, I wake up and get ready. Next, I usually have breakfast:
+              coffee and bread. Then, I take the bus to campus because it is fast. After classes, I get home and rest.
+              Before dinner, I do my homework and I always review my social medias. In the evening, I have dinner
+              with my family. Finally, I read a little and go to sleep.
+            </p>
+          </div>
+          <p class="small">
+            En los siguientes pasos cambiarás este modelo con <strong>tus propios horarios, actividades y adverbios de frecuencia</strong>.
+          </p>
+        `;
+      }
+
+      function getStep2Html() {
+        const rowsHtml = state.planRows.map((row, idx) => {
+          const connOptions = connectors.map(c => {
+            const selected = c === row.connector ? "selected" : "";
+            return `<option value="${c}" ${selected}>${c}</option>`;
+          }).join("");
+
+          const advOptions = ["(no adverb)", ...adverbs].map(a => {
+            const value = a === "(no adverb)" ? "" : a;
+            const label = a === "(no adverb)" ? "-- (sin adverbio) --" : a.charAt(0).toUpperCase() + a.slice(1);
+            const selected = value === row.adverb ? "selected" : "";
+            return `<option value="${value}" ${selected}>${label}</option>`;
+          }).join("");
+
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>
+                <div class="field">
+                  <label>Conector</label>
+                  <select id="connector-${idx}">
+                    ${connOptions}
+                  </select>
+                </div>
+              </td>
+              <td>
+                <div class="field">
+                  <label>Adverbio</label>
+                  <select id="adverb-${idx}">
+                    ${advOptions}
+                  </select>
+                </div>
+              </td>
+              <td>
+                <div class="field">
+                  <label>Acción (verbo + complemento)</label>
+                  <input type="text"
+                         id="action-${idx}"
+                         placeholder="wake up at 6:30 / have breakfast with my family"
+                         value="${escapeHtml(row.action)}">
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        return `
+          <h2 class="step-title">Paso 2 · Planear la rutina</h2>
+          <p class="step-intro">
+            Ahora diseña tu rutina diaria. Usa <strong>conectores</strong> (First, Next, Then, After that, Before dinner,
+            In the evening, Finally) y <strong>adverbios de frecuencia</strong>
+            (always, usually, often, sometimes, rarely, never) para indicar <em>qué haces</em> y <em>con qué frecuencia</em>.
+          </p>
+          <div class="sample-card">
+            <strong>TIP:</strong> Escribe la acción empezando con un
+            <strong>verbo en infinitivo sin "to"</strong>
+            (wake up, have breakfast, go to school, study English, watch TV...).
+          </div>
+          <table class="table-plan">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Connector</th>
+                <th>Adverb of frequency</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
+          <p class="small">
+            Más tarde la plataforma unirá estas ideas en oraciones como:
+            <em>"First, I usually wake up at 6:30."</em>
+          </p>
+        `;
+      }
+
+      function getStep3Html() {
+        const sentencesList = (state.sentences || []).map(s => {
+          return `<li>${escapeHtml(s)}</li>`;
+        }).join("");
+
+        const paragraph = state.paragraph || "";
+
+        return `
+          <h2 class="step-title">Paso 3 · Escribir el párrafo guiado</h2>
+          <p class="step-intro">
+            La plataforma creó un modelo de texto con tus ideas del paso 2.
+            Revisa las oraciones y edita el párrafo final si es necesario.
+          </p>
+          <div class="field">
+            <label>Oraciones de tu rutina (preview)</label>
+            <div class="checklist">
+              <ul>
+                ${
+                  sentencesList ||
+                  "<li>(Agrega al menos una acción en el paso 2 para ver tus oraciones aquí).</li>"
+                }
+              </ul>
+            </div>
+          </div>
+          <div class="field">
+            <label>Párrafo guiado en inglés</label>
+            <textarea id="paragraphOutput" rows="6">${escapeHtml(paragraph)}</textarea>
+          </div>
+          <div class="checklist">
+            <strong>Checklist rápida antes de continuar:</strong>
+            <ul>
+              <li>¿Todas las oraciones empiezan con mayúscula y terminan con punto?</li>
+              <li>¿Usas conectores como <em>First, Next, Then, After that, In the evening, Finally</em>?</li>
+              <li>¿Incluyes adverbios de frecuencia como <em>always, usually, often, sometimes, rarely, never</em>?</li>
+              <li>¿Tu rutina sigue un orden lógico (mañana → tarde → noche)?</li>
+            </ul>
+          </div>
+          <div style="margin-top:8px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="primary" id="copyParagraph">📋 Copy paragraph</button>
+            <span class="small" id="copyStatus"></span>
+          </div>
+          <p class="small" style="margin-top:6px;">
+            En los pasos 4 y 5 escribirás tu propio párrafo <strong>sin plantilla</strong>, usando este modelo solo como referencia.
+          </p>
+        `;
+      }
+
+      function getStep4Html() {
+        const text = state.independentDraft || state.paragraph || "";
+        return `
+          <h2 class="step-title">Paso 4 · Escritura independiente (borrador)</h2>
+          <p class="step-intro">
+            Ahora escribe tu párrafo sobre la rutina diaria <strong>sin plantillas</strong>.
+            Usa tus propias ideas, conectores y adverbios de frecuencia. Después, haz clic en
+            <em>"Check my writing"</em> para ver si vas por buen camino.
+          </p>
+          <div class="badge">TIP · Puedes mirar tu texto del paso 3, pero reescríbelo con tus propias palabras.</div>
+          <div class="field">
+            <label>Mi párrafo (borrador libre)</label>
+            <textarea id="independentDraft" rows="7"
+              placeholder="Escribe aquí tu rutina diaria en inglés...">${escapeHtml(text)}</textarea>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px;">
+            <button type="button" class="secondary" id="fillFromStep3">Usar párrafo del paso 3</button>
+            <button type="button" class="primary" id="checkDraftStep4">Check my writing</button>
+          </div>
+          <div class="checklist" id="step4Feedback" style="margin-top:8px;">
+            <strong>Feedback automático</strong>
+            <p class="small">Escribe tu párrafo y luego pulsa en <em>"Check my writing"</em> para ver sugerencias.</p>
+          </div>
+        `;
+      }
+
+      function getStep5Html() {
+        const text = state.advancedDraft || state.independentDraft || state.paragraph || "";
+        return `
+          <h2 class="step-title">Paso 5 · Mejorar y extender el párrafo</h2>
+          <p class="step-intro">
+            Relee tu borrador y <strong>mejóralo</strong>: agrega horarios, lugares y más detalles.
+            Intenta que el texto sea más largo y claro, como si fuera para una presentación escrita.
+          </p>
+          <div class="sample-card">
+            <strong>Ideas para mejorar:</strong>
+            <ul>
+              <li>Incluye horarios: <em>at 6:30, at noon, at night</em>.</li>
+              <li>Agrega lugares: <em>at home, at school, at the university</em>.</li>
+              <li>Usa conectores y adverbios de frecuencia de forma variada.</li>
+            </ul>
+          </div>
+          <div class="field" style="margin-top:6px;">
+            <label>Mi párrafo mejorado</label>
+            <textarea id="advancedDraft" rows="8"
+              placeholder="Reescribe tu rutina con más detalles...">${escapeHtml(text)}</textarea>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px;">
+            <button type="button" class="primary" id="checkDraftStep5">Check my writing (nivel avanzado)</button>
+          </div>
+          <div class="checklist" id="step5Feedback" style="margin-top:8px;">
+            <strong>Feedback automático (nivel avanzado)</strong>
+            <p class="small">El sistema revisará longitud, conectores, adverbios y mayúsculas.</p>
+          </div>
+        `;
+      }
+
+      function getStep6Html() {
+        const script =
+          state.speakingScript ||
+          state.advancedDraft ||
+          state.independentDraft ||
+          state.paragraph ||
+          "";
+        return `
+          <h2 class="step-title">Paso 6 · Speaking: graba tu rutina</h2>
+          <p class="step-intro">
+            Usa tu párrafo como <strong>guion</strong> y practica tu presentación en voz alta.
+            Primero revisa el texto, luego graba tu voz hablando sobre tu rutina diaria.
+          </p>
+          <div class="field">
+            <label>Guion para speaking (opcional)</label>
+            <textarea id="speakingScript" rows="5"
+              placeholder="Puedes pegar aquí el texto que vas a decir...">${escapeHtml(script)}</textarea>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px;">
+            <button type="button" class="secondary" id="useFinalScript">Usar mi último párrafo</button>
+            <button type="button" class="secondary" id="evaluateSpeaking">Check my script</button>
+          </div>
+          <div class="checklist" id="speakingFeedback" style="margin-top:8px;">
+            <strong>Revisión rápida del guion</strong>
+            <p class="small">El sistema solo puede revisar el <strong>texto</strong> (no la pronunciación real),
+            pero te ayudará a ver si tu guion está completo.</p>
+          </div>
+          <hr style="margin:10px 0; border:0; border-top:1px dashed #e2e8f0;">
+          <div class="field">
+            <label class="small">Grabación de voz (práctica de speaking)</label>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:4px;">
+              <button type="button" class="primary" id="recordBtn">🎙 Start recording</button>
+              <span class="small" id="recordStatus">Cuando hables, intenta entre 30 y 60 segundos.</span>
+            </div>
+            <audio id="audioPlayback" controls style="margin-top:6px; width:100%; display:none;"></audio>
+            <p class="small" style="margin-top:4px;">
+              Nota: esta plataforma graba y te deja escuchar tu voz, pero la valoración automática
+              se hace solo sobre el <strong>texto</strong> que escribes, no sobre el audio.
+            </p>
+          </div>
+        `;
+      }
+
+      function updateStepIndicator() {
+        const bubbles = document.querySelectorAll(".step-indicator .bubble");
+        bubbles.forEach(b => {
+          const s = Number(b.getAttribute("data-step"));
+          b.classList.toggle("active", s === state.step);
+        });
+      }
+
+      function copyParagraph() {
+        const output = document.getElementById("paragraphOutput");
+        const status = document.getElementById("copyStatus");
+        if (!output) return;
+        const text = output.value;
+        if (!text.trim()) {
+          if (status) status.textContent = "Escribe tu párrafo primero 😊";
+          return;
+        }
+
+        function fallbackCopy(txt) {
+          const textarea = document.createElement("textarea");
+          textarea.value = txt;
+          textarea.style.position = "fixed";
+          textarea.style.left = "-9999px";
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            document.execCommand("copy");
+            if (status) status.textContent = "Párrafo copiado ✔";
+          } catch (e) {
+            if (status) status.textContent = "No se pudo copiar automáticamente.";
+          }
+          document.body.removeChild(textarea);
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard
+            .writeText(text)
+            .then(() => {
+              if (status) status.textContent = "Párrafo copiado ✔";
+            })
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function setRecordingUi(started) {
+        const btn = document.getElementById("recordBtn");
+        const status = document.getElementById("recordStatus");
+        if (!btn || !status) return;
+        if (started) {
+          btn.textContent = "⏹ Stop recording";
+          status.textContent = "Recording... speak about your daily routine in English.";
+        } else {
+          btn.textContent = "🎙 Start recording";
+          status.textContent = "Cuando hables, intenta entre 30 y 60 segundos.";
+        }
+      }
+
+      async function toggleRecording() {
+        const status = document.getElementById("recordStatus");
+        const audio = document.getElementById("audioPlayback");
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          if (status) status.textContent = "Tu navegador no permite grabar audio desde aquí.";
+          return;
+        }
+
+        if (!window.isSecureContext) {
+          if (status) status.textContent = "Para grabar, abre este archivo desde HTTPS o localhost (contexto seguro).";
+          return;
+        }
+
+        if (!isRecording) {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            recordedChunks = [];
+            mediaRecorder = new MediaRecorder(stream);
+            mediaRecorder.ondataavailable = (event) => {
+              if (event.data && event.data.size > 0) {
+                recordedChunks.push(event.data);
+              }
+            };
+            mediaRecorder.onstop = () => {
+              const blob = new Blob(recordedChunks, { type: "audio/webm" });
+              const url = URL.createObjectURL(blob);
+              if (audio) {
+                audio.style.display = "block";
+                audio.src = url;
+              }
+              if (status) status.textContent = "Reproduce tu grabación y autoevalúate.";
+              if (mediaRecorder && mediaRecorder.stream) {
+                mediaRecorder.stream.getTracks().forEach(track => track.stop());
+              }
+            };
+            mediaRecorder.start();
+            isRecording = true;
+            setRecordingUi(true);
+          } catch (err) {
+            if (status) status.textContent = "No se pudo acceder al micrófono.";
+          }
+        } else {
+          if (mediaRecorder && mediaRecorder.state !== "inactive") {
+            mediaRecorder.stop();
+          }
+          isRecording = false;
+          setRecordingUi(false);
+        }
+      }
+
+      function fillFromStep3IntoIndependent() {
+        if (!state.paragraph) {
+          buildParagraph();
+        }
+        const text = state.paragraph || "";
+        const area = document.getElementById("independentDraft");
+        if (area) {
+          area.value = text;
+          state.independentDraft = text;
+        }
+      }
+
+      function fillSpeakingScriptFromBest() {
+        const scriptArea = document.getElementById("speakingScript");
+        if (!scriptArea) return;
+        const best =
+          (state.advancedDraft && state.advancedDraft.trim()) ? state.advancedDraft
+          : (state.independentDraft && state.independentDraft.trim()) ? state.independentDraft
+          : state.paragraph || "";
+        scriptArea.value = best;
+        state.speakingScript = best;
+      }
+
+      function evaluateSpeakingScript() {
+        const scriptArea = document.getElementById("speakingScript");
+        if (!scriptArea) return;
+        const text = scriptArea.value || "";
+        const result = evaluateWriting(text, "advanced");
+        showEvaluation("speakingFeedback", "Revisión del guion de speaking", result);
+      }
+
+      function renderStep(step) {
+        state.step = step;
+        const stepContent = document.getElementById("stepContent");
+        const prevBtn = document.getElementById("prevStep");
+        const nextBtn = document.getElementById("nextStep");
+
+        prevBtn.disabled = step === 1;
+        nextBtn.textContent = step === TOTAL_STEPS
+          ? "Reiniciar"
+          : "Siguiente paso ⟶";
+
+        updateStepIndicator();
+
+        if (step === 1) {
+          stepContent.innerHTML = getStep1Html();
+        } else if (step === 2) {
+          stepContent.innerHTML = getStep2Html();
+        } else if (step === 3) {
+          buildParagraph();
+          stepContent.innerHTML = getStep3Html();
+          const copyBtn = document.getElementById("copyParagraph");
+          if (copyBtn) {
+            copyBtn.addEventListener("click", copyParagraph);
+          }
+          const output = document.getElementById("paragraphOutput");
+          if (output) {
+            output.addEventListener("input", () => {
+              state.paragraph = output.value;
+            });
+          }
+        } else if (step === 4) {
+          stepContent.innerHTML = getStep4Html();
+          const fillBtn = document.getElementById("fillFromStep3");
+          const checkBtn = document.getElementById("checkDraftStep4");
+          if (fillBtn) {
+            fillBtn.addEventListener("click", fillFromStep3IntoIndependent);
+          }
+          if (checkBtn) {
+            checkBtn.addEventListener("click", () => {
+              handleEvaluateDraft("independentDraft", "step4Feedback", "basic", "Feedback de tu borrador");
+            });
+          }
+        } else if (step === 5) {
+          stepContent.innerHTML = getStep5Html();
+          const checkBtn = document.getElementById("checkDraftStep5");
+          if (checkBtn) {
+            checkBtn.addEventListener("click", () => {
+              handleEvaluateDraft("advancedDraft", "step5Feedback", "advanced", "Feedback de tu párrafo mejorado");
+            });
+          }
+        } else if (step === 6) {
+          stepContent.innerHTML = getStep6Html();
+          const recordBtn = document.getElementById("recordBtn");
+          const useBtn = document.getElementById("useFinalScript");
+          const evalBtn = document.getElementById("evaluateSpeaking");
+          if (recordBtn) {
+            recordBtn.addEventListener("click", toggleRecording);
+            setRecordingUi(false);
+          }
+          if (useBtn) {
+            useBtn.addEventListener("click", fillSpeakingScriptFromBest);
+          }
+          if (evalBtn) {
+            evalBtn.addEventListener("click", evaluateSpeakingScript);
+          }
+        }
+
+        drawCanvas();
+      }
+
+      initState();
+      resizeCanvas();
+      window.addEventListener("resize", resizeCanvas);
+      renderStep(1);
+
+      document.getElementById("prevStep").addEventListener("click", () => {
+        if (state.step > 1) {
+          saveStepData(state.step);
+          renderStep(state.step - 1);
+        }
+      });
+
+      document.getElementById("nextStep").addEventListener("click", () => {
+        if (state.step < TOTAL_STEPS) {
+          saveStepData(state.step);
+          renderStep(state.step + 1);
+        } else {
+          saveStepData(state.step);
+          initState();
+          renderStep(1);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
